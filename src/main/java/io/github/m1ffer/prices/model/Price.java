@@ -1,7 +1,6 @@
 package io.github.m1ffer.prices.model;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -24,7 +23,6 @@ import java.time.temporal.TemporalUnit;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Getter
 public class Price {
-    public static final int SYMBOL_MAX_LENGTH = 20;
     public static final int PRICE_PRECISION = 18;
     public static final int PRICE_SCALE = 8;
     public static final TemporalUnit TIMESTAMP_PRECISION = ChronoUnit.MICROS;
@@ -35,9 +33,8 @@ public class Price {
     @Column(name = "id")
     private Long id;
 
-    @NotBlank
-    @Column(name = "symbol", nullable = false, length = SYMBOL_MAX_LENGTH)
-    private String symbol;
+    @Embedded
+    private Symbol symbol;
 
     @Positive
     @Column(name = "price", nullable = false, precision = PRICE_PRECISION, scale = PRICE_SCALE)
@@ -46,7 +43,7 @@ public class Price {
     @Column(name = "fetched_at", nullable = false)
     private Instant fetchedAt;
 
-    public Price(String symbol, BigDecimal price, Instant fetchedAt) {
+    public Price(Symbol symbol, BigDecimal price, Instant fetchedAt) {
         this.symbol = symbol;
         this.price = roundPrice(price);
         this.fetchedAt = roundFetchedAt(fetchedAt);

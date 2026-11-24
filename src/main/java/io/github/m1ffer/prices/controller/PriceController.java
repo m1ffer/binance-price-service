@@ -1,5 +1,6 @@
 package io.github.m1ffer.prices.controller;
 
+import io.github.m1ffer.prices.dto.request.CursorDateTimeRangeRequest;
 import io.github.m1ffer.prices.dto.request.DateTimeRangeRequest;
 import io.github.m1ffer.prices.dto.request.SymbolRequest;
 import io.github.m1ffer.prices.dto.response.*;
@@ -24,30 +25,29 @@ public class PriceController {
     private final PriceService priceService;
 
     @GetMapping("/symbols")
-    public List<String> getAllSymbols() {
+    public List<SymbolResponse> getAllSymbols() {
         return priceService.getAllSymbols();
     }
 
     @GetMapping("/latest")
-    public ListPriceResponse getLatestPrice(
+    public List<PriceResponse> getLatestPrices(
             @RequestParam(required = false)
             List<@Valid SymbolRequest> symbols
     ) {
         List<String> symbolsList = symbols == null ? null : symbols.stream()
                         .map(SymbolRequest::symbol)
                         .toList();
-        return priceService.getLatestPrice(symbolsList);
+        return priceService.getLatestPrices(symbolsList);
     }
 
     @GetMapping
     public PricePageResponse getPrices(
             @Valid SymbolRequest symbolRequest,
-            @Valid DateTimeRangeRequest range,
+            @Valid CursorDateTimeRangeRequest range,
             @RequestParam(defaultValue = DEFAULT_PAGE_SIZE)
             @Positive
             @Max(MAX_PAGE_SIZE)
             Integer size,
-            @RequestParam(required = false) String cursor,
             @RequestParam(defaultValue = DEFAULT_SORT_DIRECTION) Sort.Direction direction
     ) {
         return priceService.getPage(
@@ -55,7 +55,7 @@ public class PriceController {
                 range.from(),
                 range.to(),
                 size,
-                cursor,
+                range.cursor(),
                 direction
         );
     }

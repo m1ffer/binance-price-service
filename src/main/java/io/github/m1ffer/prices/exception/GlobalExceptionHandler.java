@@ -14,10 +14,10 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice(basePackageClasses = PriceController.class)
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler(PriceNotFoundException.class)
-    public ProblemDetail handlePriceNotFound(PriceNotFoundException e) {
-        log.info(e.getMessage());
-        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+    @ExceptionHandler({SymbolNotFoundException.class, AlgorithmNotFoundException.class})
+    public ProblemDetail handleNotFoundAsBadRequest(RuntimeException e) {
+        log.debug(e.getMessage());
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 
     @ExceptionHandler(Exception.class)

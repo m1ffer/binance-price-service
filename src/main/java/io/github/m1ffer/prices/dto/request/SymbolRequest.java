@@ -1,9 +1,14 @@
 package io.github.m1ffer.prices.dto.request;
 
-import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotBlank;
+
+import java.util.Locale;
 
 public record SymbolRequest(
-        @NotEmpty(message = "Parameter 'symbol' must be not empty")
-        String symbol
-) {
+        @NotBlank
+        String symbol)
+{
+    public SymbolRequest {
+        symbol = symbol == null ? null : symbol.trim().toUpperCase(Locale.ROOT);
+    }
 }
