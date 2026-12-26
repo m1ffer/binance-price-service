@@ -11,13 +11,17 @@ spring:
     generator:
       write-bigdecimal-as-plain: true
 app:
-  symbol: ${BINANCE_SYMBOL:BNBUSDT}
+  symbols: ${BINANCE_SYMBOLS:BNBUSDT,BTCUSDT}
+  trend:
+    default-algorithm: first_last
+
 binance:
   base-url: ${BINANCE_BASE_URL:https://api.binance.com}
   http-version: HTTP_1_1
   connect-timeout: 3s
   read-timeout: 5s
 scheduler:
+  enabled: ${SCHEDULER_ENABLED:true}
   poll-interval: ${BINANCE_POLL_INTERVAL:PT30S}
   default-rate-limit-pause: 1m
 logging:
@@ -27,3 +31,6 @@ logging:
       - org.springframework.web.filter.CommonsRequestLoggingFilter
   level:
     app: ${APP_LOG_LEVEL:INFO}
+
+springdoc:
+  default-flat-param-object: true

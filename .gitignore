@@ -2,3 +2,6 @@ target/
 .idea/
 .env*
 !.env.example
+*.md
+!README.md
+*.iml
