@@ -5,7 +5,7 @@ public class AlgorithmNotFoundException extends RuntimeException {
         super(message);
     }
 
-    public static AlgorithmNotFoundException fromName(String algoName) {
-        return new AlgorithmNotFoundException("Unknown algorithm: %s".formatted(algoName));
+    public static AlgorithmNotFoundException fromName(String algorithmName) {
+        return new AlgorithmNotFoundException("Unknown algorithm: %s".formatted(algorithmName));
     }
 }

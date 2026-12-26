@@ -11,10 +11,10 @@ public class RateLimitException extends RuntimeException {
     private final HttpStatusCode statusCode;
     private final Duration retryAfter;
 
-    public RateLimitException(String message, HttpStatusCode statusCode, Duration duration) {
+    public RateLimitException(String message, HttpStatusCode statusCode, Duration retryAfter) {
         super(message);
         this.statusCode = statusCode;
-        this.retryAfter = duration;
+        this.retryAfter = retryAfter;
     }
 
     public Optional<Duration> getRetryAfter() {

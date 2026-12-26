@@ -11,5 +11,4 @@ public record BinanceClientProperties(
         Duration connectTimeout,
         Duration readTimeout,
         HttpClient.Version httpVersion
-) {
-}
+) {}

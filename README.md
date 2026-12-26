@@ -1,207 +1,282 @@
 # Binance Price Service
 
-REST-сервис на Spring Boot 3 и Java 21, который по расписанию опрашивает API биржи Binance, сохраняет среднюю цену торговой пары (`BNBUSDT`) в PostgreSQL и предоставляет API для выборки котировок, вычисления средней цены за период и анализа тренда.
+A REST service built with Spring Boot 3 and Java 21 that polls the Binance API on a schedule for configured trading pairs (e.g., `BNBUSDT`, `BTCUSDT`), stores average prices in PostgreSQL, and exposes an API for listing tracked symbols, retrieving latest quotes and cursor-paginated history, computing range statistics, and analyzing price trends.
 
 ---
 
-## Стек технологий
+## Tech Stack
 
-* **Язык:** Java 21 (LTS)
-* **Фреймворк:** Spring Boot 3.5 (Spring Web, Spring Data JPA, Validation)
-* **База данных:** PostgreSQL 17
-* **Миграции:** Flyway
-* **Документация:** Springdoc OpenAPI 2.10 (OpenAPI 3.1, Swagger UI)
-* **Тестирование:** JUnit 5, Mockito, AssertJ, WireMock, Testcontainers (PostgreSQL 17)
-* **Контейнеризация:** Docker, Docker Compose
-* **CI:** GitHub Actions (сборка и запуск тестов при push)
+* **Language:** Java 21 (LTS)
+* **Framework:** Spring Boot 3.5 (Spring Web, Spring Data JPA, Validation)
+* **Database:** PostgreSQL 17
+* **Migrations:** Flyway
+* **Documentation:** Springdoc OpenAPI 2.10 (OpenAPI 3.1, Swagger UI)
+* **Testing:** JUnit 5, Mockito, WireMock, Testcontainers (PostgreSQL 17)
+* **Containerization:** Docker, Docker Compose
+* **CI:** GitHub Actions (build and test execution on push)
 
 ---
 
-## Запуск приложения
+## Running the Application
 
-### Способ 1: Через Docker Compose
+### Option 1: Using Docker Compose
 
-1. *(Опционально)* Создайте файл `.env`, если хотите изменить стандартные порты или параметры подключения (по умолчанию всё уже преднастроено и работает без создания файла):
+1. *(Optional)* Create a `.env` file if you want to customize default ports, symbols, or connection settings (everything is preconfigured and works out of the box without it):
    ```bash
    cp .env.example .env
    ```
 
-2. Соберите и запустите контейнеры:
+2. Build and start the containers:
    ```bash
    docker compose up --build -d
    ```
 
-3. Просмотр логов сервиса:
+3. View service logs:
    ```bash
    docker compose logs -f app
    ```
 
-4. Остановка контейнеров:
+4. Stop the containers:
    ```bash
    docker compose down
    ```
 
 ---
 
-### Способ 2: Локальный запуск без Docker
+### Option 2: Running Locally Without Docker
 
-Если у вас уже запущен локальный сервер PostgreSQL:
+If you already have a local PostgreSQL server running:
 
-1. Убедитесь, что база данных создана (таблицы и индексы Flyway создаст автоматически при старте):
+1. Make sure the database exists (Flyway will create all tables and constraints automatically on startup):
    ```sql
    CREATE DATABASE prices_db;
    ```
 
-2. Запустите сервис через Maven:
+2. Start the service using Maven:
    ```bash
    mvn spring-boot:run
    ```
 
-> По умолчанию сервис подключается к `localhost:5432/prices_db` с пользователем и паролем `postgres/postgres`.  
-> Переменные из таблицы конфигурации можно выборочно переопределить через аргументы запуска — передавайте только то, что отличается от дефолта:
+> By default, the service connects to `localhost:5432/prices_db` with username and password `postgres/postgres`.  
+> Any variable from the configuration table can be selectively overridden via launch arguments — pass only what differs from the default:
 > ```bash
-> # Пример выборочного переопределения (пароля и порта базы данных):
+> # Example of selectively overriding the database password and port:
 > mvn spring-boot:run -Dspring-boot.run.arguments="--POSTGRES_PASSWORD=secret --POSTGRES_PORT=5433"
 > ```
 
 ---
 
-## Конфигурация и переменные окружения
+## Configuration & Environment Variables
 
-Конфигурация приложения управляется через переменные окружения:
+Application configuration is controlled via environment variables:
 
-| Переменная | Описание | Значение по умолчанию |
+| Variable | Description | Default Value |
 |---|---|---|
-| `BINANCE_BASE_URL` | Базовый URL API Binance | `https://api.binance.com` |
-| `BINANCE_POLL_INTERVAL` | Интервал опроса биржи в формате ISO-8601 | `PT30S` |
-| `BINANCE_SYMBOL` | Торговая пара для отслеживания | `BNBUSDT` |
-| `APPLICATION_PORT` | Внешний порт приложения (в Docker) | `8080` |
-| `POSTGRES_HOST` | Хост базы данных | `db` (в Docker) / `localhost` |
-| `POSTGRES_PORT` | Порт базы данных | `5432` |
-| `POSTGRES_DB` | Имя базы данных | `prices_db` |
-| `POSTGRES_USER` | Пользователь БД | `postgres` |
-| `POSTGRES_PASSWORD` | Пароль пользователя БД | `postgres` |
-| `APP_LOG_LEVEL` | Уровень логирования приложения | `INFO` |
+| `BINANCE_BASE_URL` | Base URL of the Binance API | `https://api.binance.com` |
+| `BINANCE_POLL_INTERVAL` | Exchange polling interval in ISO-8601 duration format | `PT30S` |
+| `BINANCE_SYMBOLS` | Comma-separated list of trading pairs to track | `BNBUSDT,BTCUSDT` |
+| `APPLICATION_PORT` | External application port (in Docker) | `8080` |
+| `POSTGRES_HOST` | Database host | `db` (in Docker) / `localhost` |
+| `POSTGRES_PORT` | Database port | `5432` |
+| `POSTGRES_DB` | Database name | `prices_db` |
+| `POSTGRES_USER` | Database username | `postgres` |
+| `POSTGRES_PASSWORD` | Database password | `postgres` |
+| `APP_LOG_LEVEL` | Application logging level | `INFO` |
 
 ---
 
 ## REST API
 
-После запуска приложения интерактивная документация и песочница доступны по адресу:
+After starting the application, interactive documentation is available at:
 * **Swagger UI:** `http://localhost:8080/swagger-ui.html`
-* **OpenAPI спецификация (JSON):** `http://localhost:8080/v3/api-docs`
+* **OpenAPI specification (JSON):** `http://localhost:8080/v3/api-docs`
+
+All query parameters are trimmed by a request filter, and blank values are treated as omitted. Symbol names, algorithm names, and sort direction are case-insensitive. Timestamps are truncated to microsecond precision to match PostgreSQL `TIMESTAMPTZ`.
 
 ---
 
-### Эндпоинты
+### Endpoints
 
-#### 1. Последняя актуальная цена
-Возвращает самую свежую сохраненную котировку из базы данных.
+#### 1. List tracked symbols
+Returns all trading symbols currently tracked by the service, sorted alphabetically.
 
-* **HTTP-метод:** `GET /api/v1/prices/latest`
-* **Параметры:** отсутствуют.
-* **Пример вызова:**
+* **HTTP method:** `GET /api/v1/prices/symbols`
+* **Parameters:** none.
+* **Example request:**
   ```bash
-  curl "http://localhost:8080/api/v1/prices/latest"
+  curl "http://localhost:8080/api/v1/prices/symbols"
   ```
-* **Пример ответа (200 OK):**
+* **Example response (200 OK):**
   ```json
-  {
-    "symbol": "BNBUSDT",
-    "price": 699.06658204,
-    "fetchedAt": "2026-11-03T15:23:19Z"
-  }
+  [
+    {
+      "name": "BNBUSDT"
+    },
+    {
+      "name": "BTCUSDT"
+    }
+  ]
   ```
 
 ---
 
-#### 2. Средняя цена за период
-Рассчитывает среднее арифметическое сохраненных цен за интервал `[from, to]` с округлением `HALF_UP`.
+#### 2. Latest prices
+Returns the most recent recorded price for each requested symbol, or for all tracked symbols when omitted.
 
-* **HTTP-метод:** `GET /api/v1/prices/average`
-* **Параметры запроса:**
-  * `from` *(обязательный)* — начало периода в формате ISO-8601 с точностью до секунд (UTC или со смещением, 1970–9999 гг.).
-  * `to` *(обязательный)* — конец периода в формате ISO-8601 с точностью до секунд (не раньше `from`, UTC или со смещением, 1970–9999 гг.).
-* **Пример вызова:**
+* **HTTP method:** `GET /api/v1/prices/latest`
+* **Query parameters:**
+  * `symbols` *(optional)* — repeated list of tracked symbol names (case-insensitive, max 100 items, max 20 characters each). Duplicate names across cases are deduplicated.
+* **Example request:**
   ```bash
-  curl "http://localhost:8080/api/v1/prices/average?from=2026-11-01T00:00:00Z&to=2026-11-03T23:59:59Z"
+  curl "http://localhost:8080/api/v1/prices/latest?symbols=BTCUSDT&symbols=BNBUSDT"
   ```
-* **Пример ответа (200 OK):**
+* **Example response (200 OK):**
   ```json
-  {
-    "averagePrice": 698.84510291
-  }
+  [
+    {
+      "symbol": "BNBUSDT",
+      "price": 699.06658204,
+      "fetchedAt": "2026-11-03T15:23:19.123456Z"
+    },
+    {
+      "symbol": "BTCUSDT",
+      "price": 91250.45120000,
+      "fetchedAt": "2026-11-03T15:23:18.987654Z"
+    }
+  ]
   ```
 
 ---
 
-#### 3. Список котировок с пагинацией
-Возвращает список сохраненных цен в интервале `[from, to]` с сортировкой от новых к старым (`DESC`).
+#### 3. Price history page
+Returns a cursor-paginated list of recorded prices for the specified symbol and optional inclusive time range `[from, to]`.
 
-* **HTTP-метод:** `GET /api/v1/prices`
-* **Параметры запроса:**
-  * `from` *(обязательный)* — начало периода в формате ISO-8601 с точностью до секунд (UTC или со смещением, 1970–9999 гг.).
-  * `to` *(обязательный)* — конец периода в формате ISO-8601 с точностью до секунд (не раньше `from`, UTC или со смещением, 1970–9999 гг.).
-  * `page` *(обязательный)* — номер страницы, целое число `>= 0`.
-  * `size` *(обязательный)* — количество записей на странице, целое число от `1` до `100`.
-* **Пример вызова:**
+* **HTTP method:** `GET /api/v1/prices`
+* **Query parameters:**
+  * `symbol` *(required)* — tracked symbol name (case-insensitive, max 20 characters).
+  * `from` *(optional)* — start of the range in ISO-8601 UTC format (`0000-01-01T00:00:00Z` to `9999-12-31T23:59:59Z`, must not be in the future).
+  * `to` *(optional)* — end of the range in ISO-8601 UTC format (same bounds, must not be before `from`).
+  * `cursor` *(optional)* — pagination cursor timestamp in ISO-8601 UTC format from the previous response's `nextCursor` (same bounds, must be within `[from, to]` when bounds are provided).
+  * `size` *(optional)* — maximum number of items per page, integer from `1` to `100` (default: `20`).
+  * `direction` *(optional)* — sort order by `fetchedAt`: `ASC` or `DESC`, case-insensitive (default: `DESC`).
+* **Example request:**
   ```bash
-  curl "http://localhost:8080/api/v1/prices?from=2026-11-01T00:00:00Z&to=2026-11-03T23:59:59Z&page=0&size=2"
+  curl "http://localhost:8080/api/v1/prices?symbol=BNBUSDT&from=2026-11-01T00:00:00Z&to=2026-11-03T23:59:59Z&size=2&direction=DESC"
   ```
-* **Пример ответа (200 OK):**
+* **Example response (200 OK):**
   ```json
   {
     "items": [
       {
         "symbol": "BNBUSDT",
         "price": 699.06658204,
-        "fetchedAt": "2026-11-03T15:23:19Z"
+        "fetchedAt": "2026-11-03T15:23:19.123456Z"
       },
       {
         "symbol": "BNBUSDT",
         "price": 699.08968942,
-        "fetchedAt": "2026-11-03T15:22:48Z"
+        "fetchedAt": "2026-11-03T15:22:48.654321Z"
       }
     ],
-    "page": 0,
+    "nextCursor": "2026-11-03T15:22:48.654321Z",
     "size": 2,
-    "totalElements": 535,
     "hasNext": true
   }
   ```
 
 ---
 
-#### 4. Вычисление тренда цены
-Анализирует динамику между первой и последней котировкой за выбранный диапазон времени.  
-Возможные значения `trend`:
-* `UPWARD` — цена выросла.
-* `DOWNWARD` — цена упала.
-* `FLAT` — цена не изменилась (или в интервале ровно одна запись).
+#### 4. Price statistics
+Computes average (`NUMERIC(18, 8)`), minimum, maximum, actual time bounds, and record count for the specified symbol over the inclusive range `[from, to]`. When no records match, `count` is `0` and all nullable fields are `null`.
 
-* **HTTP-метод:** `GET /api/v1/prices/trend`
-* **Параметры запроса:**
-  * `from` *(обязательный)* — начало периода в формате ISO-8601 с точностью до секунд (UTC или со смещением, 1970–9999 гг.).
-  * `to` *(обязательный)* — конец периода в формате ISO-8601 с точностью до секунд (не раньше `from`, UTC или со смещением, 1970–9999 гг.).
-* **Пример вызова:**
+* **HTTP method:** `GET /api/v1/prices/statistics`
+* **Query parameters:**
+  * `symbol` *(required)* — tracked symbol name (case-insensitive, max 20 characters).
+  * `from` *(required)* — start of the range in ISO-8601 UTC format (`0000-01-01T00:00:00Z` to `9999-12-31T23:59:59Z`, must not be in the future).
+  * `to` *(optional)* — end of the range in ISO-8601 UTC format (same bounds, must not be before `from`).
+* **Example request:**
   ```bash
-  curl "http://localhost:8080/api/v1/prices/trend?from=2026-11-03T00:00:00Z&to=2026-11-03T23:59:59Z"
+  curl "http://localhost:8080/api/v1/prices/statistics?symbol=BNBUSDT&from=2026-11-01T00:00:00Z&to=2026-11-03T23:59:59Z"
   ```
-* **Пример ответа (200 OK):**
+* **Example response (200 OK):**
   ```json
   {
     "symbol": "BNBUSDT",
-    "startDate": "2026-11-03T00:00:00Z",
-    "endDate": "2026-11-03T23:59:59Z",
-    "trend": "DOWNWARD"
+    "firstDate": "2026-11-01T00:00:12.345678Z",
+    "lastDate": "2026-11-03T23:59:41.987654Z",
+    "average": 698.84510291,
+    "min": 691.12000000,
+    "max": 705.43000000,
+    "count": 535
   }
   ```
 
 ---
 
-## Обработка ошибок
+#### 5. Price trend
+Analyzes price dynamics for the specified symbol over `[from, to]` using a selectable algorithm.  
+Possible values of `details.trend`:
+* `UPWARD` — price trend is rising.
+* `DOWNWARD` — price trend is falling.
+* `FLAT` — price trend is effectively flat (within the algorithm's threshold).
+* `UNKNOWN` — insufficient data points to determine a trend (0 or 1 record).
 
-Ошибки валидации (отсутствие обязательных полей, некорректный формат ISO-8601, инвертированный диапазон `to < from`, выход за границы поддерживаемых дат, некорректные параметры пагинации) возвращают статус `400 Bad Request` в формате `application/problem+json`:
+Available algorithms (case-insensitive):
+* `first_last` *(default)* — compares the earliest and latest prices in the range.
+* `linear_regression` — computes slope via PostgreSQL `REGR_SLOPE` and signed relative percentage change over the actual duration (`FLAT` threshold: `±0.1%`).
+
+* **HTTP method:** `GET /api/v1/prices/trend`
+* **Query parameters:**
+  * `symbol` *(required)* — tracked symbol name (case-insensitive, max 20 characters).
+  * `from` *(required)* — start of the range in ISO-8601 UTC format (`0000-01-01T00:00:00Z` to `9999-12-31T23:59:59Z`, must not be in the future).
+  * `to` *(optional)* — end of the range in ISO-8601 UTC format (same bounds, must not be before `from`).
+  * `algorithm` *(optional)* — trend algorithm name (case-insensitive, max 100 characters, default: `first_last`).
+* **Example request (default `first_last`):**
+  ```bash
+  curl "http://localhost:8080/api/v1/prices/trend?symbol=BNBUSDT&from=2026-11-03T00:00:00Z&to=2026-11-03T23:59:59Z"
+  ```
+* **Example response (200 OK):**
+  ```json
+  {
+    "symbol": "BNBUSDT",
+    "algorithm": "FIRST_LAST",
+    "details": {
+      "count": 2,
+      "trend": "DOWNWARD",
+      "firstDate": "2026-11-03T00:00:15.100000Z",
+      "lastDate": "2026-11-03T23:59:42.200000Z",
+      "first": 702.15000000,
+      "last": 699.06658204
+    }
+  }
+  ```
+* **Example request (`linear_regression`):**
+  ```bash
+  curl "http://localhost:8080/api/v1/prices/trend?symbol=BNBUSDT&from=2026-11-03T00:00:00Z&algorithm=linear_regression"
+  ```
+* **Example response (200 OK):**
+  ```json
+  {
+    "symbol": "BNBUSDT",
+    "algorithm": "LINEAR_REGRESSION",
+    "details": {
+      "count": 18,
+      "trend": "FLAT",
+      "firstDate": "2026-11-03T00:00:15.100000Z",
+      "lastDate": "2026-11-03T00:01:49.500000Z",
+      "slope": -0.0005289930287420183,
+      "relativeChangePercent": -0.01
+    }
+  }
+  ```
+
+---
+
+## Error Handling
+
+All error responses use RFC 9457 `application/problem+json` format with English messages regardless of `Accept-Language`.
+
+Validation errors (missing required fields, invalid ISO-8601 format, inverted `to < from` range, cursor outside `[from, to]`, unsupported date bounds, invalid enum values, or size/length violations) return `400 Bad Request` with an `errors` array:
 
 ```json
 {
@@ -209,44 +284,48 @@ REST-сервис на Spring Boot 3 и Java 21, который по распи�
   "title": "Bad Request",
   "status": 400,
   "detail": "Validation failed",
-  "instance": "/api/v1/prices/average",
+  "instance": "/api/v1/prices/statistics",
   "errors": [
     "Parameter 'to' must not be before 'from'"
   ]
 }
 ```
 
-Для эндпоинтов `/latest`, `/average` и `/trend` при отсутствии данных возвращается `404 Not Found`:
+Unknown tracked symbols or trend algorithms also return `400 Bad Request`:
 ```json
 {
   "type": "about:blank",
-  "title": "Not Found",
-  "status": 404,
-  "detail": "No prices found for symbol 'BNBUSDT' in range [2026-11-01T00:00:00Z, 2026-11-02T00:00:00Z]",
-  "instance": "/api/v1/prices/average"
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "Unknown symbol: DOGEUSDT",
+  "instance": "/api/v1/prices/latest"
 }
 ```
 
----
-
-## Архитектурные решения
-
-* **Точность финансовых расчетов:** Цены обрабатываются через `BigDecimal` и хранятся в типе `NUMERIC(18, 8)`. В конфигурации Jackson включен `write-bigdecimal-as-plain: true`, что предотвращает сериализацию чисел в экспоненциальную нотацию вида `6.99E2`.
-* **Индексация и защита от дублирования:** Составной уникальный индекс `(symbol, fetched_at)` исключает повторные записи и идеально ложится на паттерн запросов сервиса (выборка по торговой паре за диапазон дат).
-* **Версионирование схемы БД:** Структура таблиц и ограничений управляется через Flyway-миграции, а автогенерация схемы Hibernate (`ddl-auto`) переведена в строгий режим `validate`.
-* **Управляемость шедуллера:** Планировщик вынесен в отдельную конфигурацию и управляется свойством `scheduler.enabled` через `@ConditionalOnBooleanProperty`, что позволяет изолировать и отключать фоновый опрос в интеграционных тестах.
-* **Изолированное тестирование:** Интеграционные тесты выполняются в реальном PostgreSQL через Testcontainers с накатом Flyway-миграций, а сетевые вызовы к Binance изолированы с помощью WireMock.
-* **Стандартизация ошибок:** Обработка исключений построена на базе `ProblemDetail` и `ResponseEntityExceptionHandler`, обеспечивая единообразный формат ответов об ошибках для всего REST API.
+Unknown routes return `404 Not Found` and unexpected exceptions return `500 Internal Server Error` with a generic `"Unexpected server error"` detail (without leaking internal messages).
 
 ---
 
-## Тестирование
+## Architectural Decisions
 
-* **Запуск модульных тестов:**
+* **Financial & timestamp precision:** Prices use `BigDecimal` stored as `NUMERIC(18, 8)` with Jackson `write-bigdecimal-as-plain: true` to avoid scientific notation such as `6.99E2`. Timestamps are rounded/truncated to microsecond precision (`TIMESTAMPTZ`) to stay consistent with PostgreSQL.
+* **Composite unique constraint & keyset pagination:** The unique constraint `(symbol, fetched_at)` prevents duplicate records and aligns with cursor-based pagination queries (`ASC`/`DESC`) without `OFFSET` drift.
+* **Pluggable trend algorithms:** Trend calculation follows a strategy pattern (`Algorithm` + `AlgorithmsProvider`) with dedicated read-only repositories (`FirstLastRepository`, `LinearRegressionRepository`), making new algorithms straightforward to add without modifying `PriceService`.
+* **Isolated OpenAPI contract:** All Swagger/OpenAPI metadata lives inside `api/swagger` (`PriceApi` interface + `OpenApiConfiguration`), keeping DTOs and `PriceController` free of Swagger annotations while flattening query DTOs via `springdoc.default-flat-param-object=true`.
+* **Database schema versioning:** Schema structure and constraints are managed by Flyway migrations, with Hibernate `ddl-auto` set to strict `validate`.
+* **Controlled scheduling & rate-limit handling:** The polling scheduler is isolated in `SchedulingConfiguration` via `@ConditionalOnBooleanProperty(name = "scheduler.enabled")` so integration tests can disable background polling. `BinancePriceClient` separates rate limits (`429`/`418` with `Retry-After` pause), client errors (`4xx` → `ApiException`), and transient failures (`5xx`/timeouts → `TransientException`).
+* **Isolated testing:** Integration tests run against real PostgreSQL 17 via Testcontainers with Flyway migrations applied, while Binance HTTP calls are stubbed with WireMock.
+* **Standardized error handling & normalization:** Exception handling builds on `ProblemDetail` and `ResponseEntityExceptionHandler` with a fixed English `LocaleResolver`, and `QueryParamNormalizeFilter` trims/drops blank query parameters before binding.
+
+---
+
+## Testing
+
+* **Run unit tests:**
   ```bash
   mvn test
   ```
-* **Запуск всех тестов, включая интеграционные (требуется запущенный Docker для Testcontainers):**
+* **Run all tests including integration tests (requires Docker for Testcontainers):**
   ```bash
   mvn verify
   ```

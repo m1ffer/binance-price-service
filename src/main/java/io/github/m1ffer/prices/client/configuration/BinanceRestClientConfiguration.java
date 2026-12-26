@@ -16,11 +16,11 @@ public class BinanceRestClientConfiguration {
             RestClient.Builder builder,
             BinanceClientProperties configuration
     ) {
-        var httpClient = HttpClient.newBuilder()
+        HttpClient httpClient = HttpClient.newBuilder()
                 .version(configuration.httpVersion())
                 .connectTimeout(configuration.connectTimeout())
                 .build();
-        var factory = new JdkClientHttpRequestFactory(httpClient);
+        JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
         factory.setReadTimeout(configuration.readTimeout());
         return builder.requestFactory(factory)
                 .baseUrl(configuration.baseUrl())

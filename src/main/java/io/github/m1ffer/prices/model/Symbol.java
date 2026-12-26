@@ -4,12 +4,16 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import jakarta.validation.constraints.NotBlank;
 import lombok.AccessLevel;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 @Embeddable
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Getter
+@EqualsAndHashCode
+@ToString
 public class Symbol {
     public static final int SYMBOL_MAX_LENGTH = 20;
 
@@ -17,23 +21,7 @@ public class Symbol {
     @Column(name = "symbol", nullable = false, length = SYMBOL_MAX_LENGTH)
     private String name;
 
-    public Symbol(String symbol) {
-        this.name = symbol;
-    }
-
-    @Override
-    public int hashCode() {
-        return name.hashCode();
-    }
-
-    @Override
-    public boolean equals(Object o) {
-        if (o == this) {
-            return true;
-        }
-        if (!(o instanceof Symbol s)) {
-            return false;
-        }
-        return name.equals(s.getName());
+    public Symbol(String name) {
+        this.name = name;
     }
 }

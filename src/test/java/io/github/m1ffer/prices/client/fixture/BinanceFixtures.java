@@ -6,12 +6,16 @@ import org.springframework.http.HttpStatus;
 
 import java.math.BigDecimal;
 
-import static com.github.tomakehurst.wiremock.client.WireMock.*;
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.get;
+import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 
 public final class BinanceFixtures {
     private BinanceFixtures() {}
 
-    private static final String AVG_PRICE_PATH = "/api/v3/avgPrice";
+    private static final String AVERAGE_PRICE_PATH = "/api/v3/avgPrice";
     private static final String SYMBOL_PARAM = "symbol";
 
     public static final int BINANCE_WEIGHT_LIMIT = 1200;
@@ -28,14 +32,16 @@ public final class BinanceFixtures {
     public static final String RATE_LIMIT_RESPONSE_PATTERN = """
             {
                 "code": %d,
-                "msg": "Too much request weight used; current limit is %d request weight per minute. Please use the websocket for live updates to avoid bans."
+                "msg": "Too much request weight used; current limit is %d request weight per minute. \
+            Please use the websocket for live updates to avoid bans."
             }
             """;
 
     public static final String IP_BANNED_RESPONSE_PATTERN = """
             {
                 "code": %d,
-                "msg": "Way too much request weight used; IP banned until %d. Please use the websocket for live updates to avoid bans."
+                "msg": "Way too much request weight used; IP banned until %d. \
+            Please use the websocket for live updates to avoid bans."
             }
             """;
 
@@ -58,7 +64,7 @@ public final class BinanceFixtures {
             BigDecimal price,
             long closeTime
     ) {
-        wireMock.stubFor(get(urlPathEqualTo(AVG_PRICE_PATH))
+        wireMock.stubFor(get(urlPathEqualTo(AVERAGE_PRICE_PATH))
                 .withQueryParam(SYMBOL_PARAM, equalTo(symbol))
                 .willReturn(okJson(avgPriceJson(mins, price, closeTime))));
     }
@@ -68,7 +74,7 @@ public final class BinanceFixtures {
             String symbol,
             long retryAfterSeconds
     ) {
-        wireMock.stubFor(get(urlPathEqualTo(AVG_PRICE_PATH))
+        wireMock.stubFor(get(urlPathEqualTo(AVERAGE_PRICE_PATH))
                 .withQueryParam(SYMBOL_PARAM, equalTo(symbol))
                 .willReturn(aResponse()
                         .withStatus(HttpStatus.TOO_MANY_REQUESTS.value())
@@ -83,12 +89,49 @@ public final class BinanceFixtures {
             long retryAfterSeconds,
             long bannedUntilTimestamp
     ) {
-        wireMock.stubFor(get(urlPathEqualTo(AVG_PRICE_PATH))
+        wireMock.stubFor(get(urlPathEqualTo(AVERAGE_PRICE_PATH))
                 .withQueryParam(SYMBOL_PARAM, equalTo(symbol))
                 .willReturn(aResponse()
                         .withStatus(HttpStatus.I_AM_A_TEAPOT.value())
                         .withHeader(HttpHeaders.CONTENT_TYPE, "application/json")
                         .withHeader(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfterSeconds))
                         .withBody(ipBannedJson(bannedUntilTimestamp))));
+    }
+
+    public static void stubRateLimitWithoutRetryAfter(
+            WireMockExtension wireMock,
+            String symbol
+    ) {
+        wireMock.stubFor(get(urlPathEqualTo(AVERAGE_PRICE_PATH))
+                .withQueryParam(SYMBOL_PARAM, equalTo(symbol))
+                .willReturn(aResponse()
+                        .withStatus(HttpStatus.TOO_MANY_REQUESTS.value())
+                        .withHeader(HttpHeaders.CONTENT_TYPE, "application/json")
+                        .withBody(rateLimitJson())));
+    }
+
+    public static void stubError(
+            WireMockExtension wireMock,
+            String symbol,
+            HttpStatus status,
+            String body
+    ) {
+        wireMock.stubFor(get(urlPathEqualTo(AVERAGE_PRICE_PATH))
+                .withQueryParam(SYMBOL_PARAM, equalTo(symbol))
+                .willReturn(aResponse()
+                        .withStatus(status.value())
+                        .withHeader(HttpHeaders.CONTENT_TYPE, "application/json")
+                        .withBody(body)));
+    }
+
+    public static void stubDelayedResponse(
+            WireMockExtension wireMock,
+            String symbol,
+            int delayMillis
+    ) {
+        wireMock.stubFor(get(urlPathEqualTo(AVERAGE_PRICE_PATH))
+                .withQueryParam(SYMBOL_PARAM, equalTo(symbol))
+                .willReturn(okJson(avgPriceJson(5, BigDecimal.ONE, 1L))
+                        .withFixedDelay(delayMillis)));
     }
 }

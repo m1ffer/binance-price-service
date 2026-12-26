@@ -1,7 +1,6 @@
 package io.github.m1ffer.prices.exception;
 
 import java.util.Collection;
-import java.util.List;
 
 public class SymbolNotFoundException extends RuntimeException {
     public SymbolNotFoundException(String message) {
@@ -12,11 +11,10 @@ public class SymbolNotFoundException extends RuntimeException {
         return new SymbolNotFoundException("Unknown symbol: %s".formatted(symbolName));
     }
 
-    public static SymbolNotFoundException fromNames(Collection<String> symbolsNames) {
-        return symbolsNames.size() == 1 ?
-                fromName(symbolsNames.stream().findAny().get())
-                :
-                new SymbolNotFoundException("Unknown symbols: %s"
-                        .formatted(symbolsNames.toString()));
+    public static SymbolNotFoundException fromNames(Collection<String> symbolNames) {
+        if (symbolNames.size() == 1) {
+            return fromName(symbolNames.iterator().next());
+        }
+        return new SymbolNotFoundException("Unknown symbols: %s".formatted(symbolNames));
     }
 }
